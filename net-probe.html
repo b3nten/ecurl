@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ecurl networking probe</title>
+<link data-trunk rel="rust" data-bin="ecurl-net-probe" data-cargo-no-default-features data-cargo-features="networking">
+<style>
+body { font: 18px system-ui; background: #101b29; color: #eef; max-width: 760px; margin: 3rem auto; padding: 1rem; }
+input { font: inherit; max-width: 90%; } label { display: block; margin: .8rem 0; }
+#track { position: relative; height: 48px; background: #29465c; overflow: hidden; border-radius: 8px; }
+#marker { position: absolute; width: 24px; height: 24px; top: 12px; border-radius: 50%; background: #5dd; }
+pre { white-space: pre-wrap; } button { font: inherit; }
+</style>
+</head>
+<body>
+<h1>ecurl networking probe</h1>
+<p>this tests networking only — not curling. the marker displays a server-owned position, interpolated by Lightyear. no WebGPU required.</p>
+<form method="get">
+<label>target <input name="target" id="target" value="local" size="36"></label>
+<label>inbound delay (ms) <input name="latency" id="latency" type="number" min="0" max="60000" value="0"></label>
+<label>jitter (ms) <input name="jitter" id="jitter" type="number" min="0" max="60000" value="0"></label>
+<label>loss probability <input name="loss" id="loss" type="number" min="0" max="1" step="0.01" value="0"></label>
+<button>restart probe</button>
+</form>
+<p>use <code>local</code> for separate worlds on this device, or <code>ws://127.0.0.1:9000</code> for a local headless server. local mode applies impairment at both ends; remote mode applies it only at this client.</p>
+<div id="track"><div id="marker"></div></div>
+<pre id="status">loading wasm…</pre>
+<script>
+const params = new URLSearchParams(location.search);
+for (const name of ['target', 'latency', 'jitter', 'loss']) {
+  if (params.has(name)) document.getElementById(name).value = params.get(name);
+}
+window.probeTarget = () => params.get('target') || 'local';
+window.probeConditions = () => ['latency', 'jitter', 'loss'].map(name => params.get(name) || '0').join(',');
+window.probeReport = (connected, replies, position, synced) => {
+  window.probeState = { connected, replies, position, synced };
+  document.getElementById('status').textContent = JSON.stringify(window.probeState, null, 2);
+  document.getElementById('marker').style.left = `${position < 0 ? 0 : (position % 10) * 10}%`;
+};
+window.addEventListener('error', event => { document.getElementById('status').textContent = `error: ${event.message}`; });
+window.addEventListener('unhandledrejection', event => { document.getElementById('status').textContent = `error: ${event.reason}`; });
+</script>
+</body>
+</html>

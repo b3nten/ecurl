@@ -1,0 +1,56 @@
+[package]
+name = "ecurl"
+version = "0.1.0"
+edition = "2024"
+default-run = "ecurl"
+
+[dependencies]
+bevy = { version = "0.19.1", default-features = false, features = ["std", "async_executor", "bevy_log"] }
+avian3d = { version = "0.7", default-features = false, features = ["3d", "f32", "parry-f32"] }
+
+lightyear = { version = "=0.30.1", optional = true, default-features = false, features = ["std", "client", "server", "replication", "interpolation", "crossbeam", "raw_connection", "websocket"] }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+networking = ["dep:lightyear", "dep:serde", "bevy/bevy_state", "bevy/web"]
+default = ["client"]
+client = [
+    "bevy/bevy_asset", "bevy/bevy_camera", "bevy/bevy_color",
+    "bevy/bevy_core_pipeline", "bevy/bevy_gizmos", "bevy/bevy_gizmos_render",
+    "bevy/bevy_image", "bevy/bevy_light", "bevy/bevy_mesh", "bevy/bevy_pbr",
+    "bevy/bevy_render", "bevy/bevy_shader", "bevy/bevy_text", "bevy/bevy_ui",
+    "bevy/bevy_ui_render", "bevy/bevy_window", "bevy/bevy_winit",
+    "bevy/default_font", "bevy/keyboard", "bevy/mouse", "bevy/touch", "bevy/png",
+    "bevy/webgpu", "bevy/x11",
+]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+
+[[bin]]
+name = "ecurl"
+path = "src/main.rs"
+required-features = ["client"]
+
+[[bin]]
+name = "ecurl-net-probe"
+path = "src/bin/net_probe.rs"
+required-features = ["networking"]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+# Demangled Bevy symbol names otherwise outweigh the executable code on the web.
+strip = "symbols"
